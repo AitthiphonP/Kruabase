@@ -3,112 +3,317 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kruabase — เข้าสู่ระบบ & เลือกร้าน</title>
+  <title>Kruabase — เข้าสู่ระบบร้านค้า</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0b1020;
-      --surface: #121a30;
-      --surface-2: #18233f;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #10b981;
-      --accent-2: #059669;
-      --danger: #ef4444;
-      --warn: #f59e0b;
-      --border: rgba(148, 163, 184, 0.18);
+      --paper: #f6f3ed;
+      --card: #fffdf9;
+      --ink: #1f1d1a;
+      --muted: #6b645b;
+      --line: #e4ddd2;
+      --forest: #244738;
+      --forest-hover: #1a3529;
+      --terracotta: #b4532a;
+      --danger-bg: #fdf0ed;
+      --danger-ink: #9e2f1b;
+      --warn-bg: #fef7e6;
+      --warn-ink: #8a5300;
+      --ok-bg: #ebf5ef;
+      --ok-ink: #1f5c3f;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
-      background: radial-gradient(circle at top right, #16324f 0%, var(--bg) 55%);
-      color: var(--text);
+      font-family: "Noto Sans Thai", system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
       min-height: 100vh;
     }
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 16px 28px; border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(10px); background: rgba(11, 16, 32, 0.75);
+
+    /* Layout ล็อกอินแบบ Split Screen */
+    .auth-shell {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      min-height: 100vh;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; }
-    .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-    .container { max-width: 1040px; margin: 40px auto; padding: 0 20px; }
-    .auth-card {
-      max-width: 430px; margin: 40px auto; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 20px; padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+
+    .auth-hero {
+      background: var(--forest);
+      color: #f6f3ed;
+      padding: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
     }
-    .field { margin-bottom: 14px; }
-    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+
+    .auth-hero::after {
+      content: "";
+      position: absolute;
+      right: -90px;
+      bottom: -90px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      border: 1px solid rgba(246, 243, 237, 0.16);
+      pointer-events: none;
+    }
+
+    .wordmark {
+      font-family: "Fraunces", "Noto Sans Thai", serif;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-copy h1 {
+      font-family: "Fraunces", "Noto Sans Thai", serif;
+      font-weight: 600;
+      font-size: clamp(2rem, 3.4vw, 3rem);
+      line-height: 1.15;
+      margin: 0 0 16px;
+    }
+
+    .hero-copy p {
+      margin: 0;
+      color: rgba(246, 243, 237, 0.8);
+      max-width: 42ch;
+      line-height: 1.7;
+    }
+
+    .hero-foot {
+      font-size: 0.88rem;
+      color: rgba(246, 243, 237, 0.65);
+    }
+
+    .auth-pane {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 24px;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .auth-box h2 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .field { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
     input {
-      width: 100%; padding: 12px 14px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
       font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s ease;
     }
-    button {
-      width: 100%; padding: 12px 16px; border-radius: 12px; border: 0;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #06281e; font-weight: 700; font-size: 1rem; cursor: pointer;
+
+    input:focus { border-color: var(--forest); }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 0;
+      background: var(--forest);
+      color: #fff;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
     }
-    button.ghost {
-      width: auto; background: transparent; color: var(--text);
-      border: 1px solid var(--border); padding: 8px 14px; font-weight: 500;
+
+    .btn:hover { background: var(--forest-hover); }
+
+    .btn-outline {
+      width: auto;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 8px 14px;
+      font-size: 0.9rem;
     }
-    button.locked { background: #334155; color: #94a3b8; cursor: not-allowed; }
-    .stores-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; margin-top: 20px; }
+
+    .btn-outline:hover { background: #ece6dc; }
+
+    .btn-disabled {
+      background: #e6e1d8;
+      color: #8a8277;
+      cursor: not-allowed;
+    }
+
+    .btn-disabled:hover { background: #e6e1d8; }
+
+    /* หน้าเลือกร้าน */
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 36px auto;
+      padding: 0 24px;
+    }
+
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+
     .store-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .store-card.expired { border-color: rgba(239, 68, 68, 0.55); opacity: 0.92; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
-    .badge.ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-    .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-    .badge.bad { background: rgba(239, 68, 68, 0.18); color: #f87171; }
-    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; display: none; }
-    .msg.err { display: block; background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
-    .hidden { display: none; }
+
+    .store-card.is-locked {
+      border-color: #e3b8ae;
+      background: #fcf9f8;
+    }
+
+    .store-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .store-name {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .pill.bad { background: var(--danger-bg); color: var(--danger-ink); }
+
+    .meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .notice.err {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+      border: 1px solid #f0c7be;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .auth-shell { grid-template-columns: 1fr; }
+      .auth-hero { padding: 32px 24px; min-height: 240px; }
+    }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="dot"></span> Kruabase Cloud POS</div>
-    <div id="user-actions" class="hidden" style="display:flex; gap:10px; align-items:center;">
-      <span id="user-email" style="color:var(--muted); font-size:0.9rem;"></span>
-      <button id="btn-logout" class="ghost" type="button">ออกจากระบบ</button>
+  <!-- มุมมองที่ 1: เข้าสู่ระบบ -->
+  <section id="login-view" class="auth-shell">
+    <div class="auth-hero">
+      <div class="wordmark">Kruabase</div>
+      <div class="hero-copy">
+        <h1>จัดการหน้าร้าน สต็อก และบิลในที่เดียว</h1>
+        <p>ระบบบริหารร้านอาหารแบบแยกร้านชัดเจน เข้าใช้งานได้เฉพาะบัญชีที่ได้รับสิทธิ์และสถานะการเช่ายังไม่หมดอายุ</p>
+      </div>
+      <div class="hero-foot">Cloud POS &amp; Inventory Suite</div>
     </div>
-  </header>
 
-  <main class="container">
-    <!-- 1. หน้าล็อกอิน -->
-    <section id="login-view" class="auth-card">
-      <h1 style="margin:0 0 6px; font-size:1.5rem;">เข้าสู่ระบบร้านค้า</h1>
-      <p style="margin:0 0 20px; color:var(--muted); font-size:0.92rem;">ลงชื่อเข้าใช้เพื่อดูร้านของคุณและตรวจสอบสถานะการเช่า</p>
-      <form id="login-form">
-        <div class="field">
-          <label for="email">อีเมล</label>
-          <input id="email" type="email" required placeholder="owner@kruabase.app" />
-        </div>
-        <div class="field">
-          <label for="password">รหัสผ่าน</label>
-          <input id="password" type="password" required placeholder="••••••••" />
-        </div>
-        <button type="submit">เข้าสู่ระบบ</button>
-        <div id="login-msg" class="msg"></div>
-      </form>
-    </section>
+    <div class="auth-pane">
+      <div class="auth-box">
+        <h2>เข้าสู่ระบบ</h2>
+        <p class="subtitle">ใช้อีเมลและรหัสผ่านที่สร้างไว้ในระบบ</p>
 
-    <!-- 2. หน้าเลือกร้าน -->
-    <section id="stores-view" class="hidden">
-      <h1 style="margin:0 0 6px;">เลือกร้านที่ต้องการใช้งาน</h1>
-      <p style="margin:0; color:var(--muted);">หากร้านใดหมดอายุหรือถูกระงับ ระบบจะล็อกการเข้าใช้งานจนกว่าจะต่ออายุ</p>
-      <div id="stores-grid" class="stores-grid"></div>
-    </section>
-  </main>
+        <form id="login-form">
+          <div class="field">
+            <label for="email">อีเมล</label>
+            <input id="email" type="email" autocomplete="email" required placeholder="name@restaurant.com" />
+          </div>
+          <div class="field">
+            <label for="password">รหัสผ่าน</label>
+            <input id="password" type="password" autocomplete="current-password" required placeholder="รหัสผ่านของคุณ" />
+          </div>
+          <button class="btn" type="submit">เข้าสู่ระบบ</button>
+          <div id="login-msg" class="notice"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- มุมมองที่ 2: เลือกร้าน -->
+  <section id="stores-view" class="hidden">
+    <header class="topbar">
+      <div class="wordmark" style="font-size:1.35rem;">Kruabase</div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="user-email" style="color:var(--muted); font-size:0.9rem;"></span>
+        <button id="btn-logout" class="btn btn-outline" type="button">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <h1 style="margin:0 0 6px; font-size:1.75rem;">เลือกร้านของคุณ</h1>
+      <p class="subtitle" style="margin:0;">หากร้านใดหมดอายุหรือถูกระงับ ระบบจะล็อกการเข้าใช้งานจนกว่าจะชำระค่าเช่า</p>
+
+      <div id="stores-grid" class="store-grid"></div>
+    </main>
+  </section>
 
   <script type="module">
     import {
@@ -118,13 +323,20 @@
     const loginView = document.getElementById("login-view");
     const storesView = document.getElementById("stores-view");
     const storesGrid = document.getElementById("stores-grid");
-    const userActions = document.getElementById("user-actions");
     const userEmailEl = document.getElementById("user-email");
     const loginMsg = document.getElementById("login-msg");
 
-    function showErr(text) {
-      loginMsg.textContent = text;
-      loginMsg.className = "msg err";
+    function showError(message) {
+      loginMsg.textContent = message;
+      loginMsg.className = "notice err";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
     }
 
     async function boot() {
@@ -132,42 +344,44 @@
       if (!user) {
         loginView.classList.remove("hidden");
         storesView.classList.add("hidden");
-        userActions.classList.add("hidden");
         return;
       }
 
       loginView.classList.add("hidden");
       storesView.classList.remove("hidden");
-      userActions.classList.remove("hidden");
       userEmailEl.textContent = user.email;
 
       const stores = await listMyStores();
       if (!stores.length) {
-        storesGrid.innerHTML = `<div class="store-card">บัญชีนี้ยังไม่มีร้านผูกไว้ กรุณาติดต่อผู้ดูแลระบบ</div>`;
+        storesGrid.innerHTML = `
+          <div class="store-card">
+            <strong>ยังไม่มีร้านที่ผูกกับบัญชีนี้</strong>
+            <div class="meta">กรุณาให้ผู้ดูแลระบบเพิ่มสิทธิ์ในตาราง store_members</div>
+          </div>
+        `;
         return;
       }
 
       storesGrid.innerHTML = stores.map((s) => {
-        const badgeClass = !s.sub.active ? "bad" : s.sub.daysLeft <= 5 ? "warn" : "ok";
-        const badgeText = !s.sub.active
-          ? `ระงับ / หมดอายุ`
-          : `เหลือ ${s.sub.daysLeft} วัน`;
-        const expDate = new Date(s.expires_at).toLocaleDateString("th-TH");
+        const active = s.sub.active;
+        const pillClass = !active ? "bad" : s.sub.daysLeft <= 5 ? "warn" : "ok";
+        const pillText = !active ? "ระงับ / หมดอายุ" : `เหลือ ${s.sub.daysLeft} วัน`;
+        const expText = new Date(s.expires_at).toLocaleDateString("th-TH");
 
         return `
-          <article class="store-card ${s.sub.active ? "" : "expired"}">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${s.name}</strong>
-              <span class="badge ${badgeClass}">${badgeText}</span>
+          <article class="store-card ${active ? "" : "is-locked"}">
+            <div class="store-head">
+              <h2 class="store-name">${escapeHtml(s.name)}</h2>
+              <span class="pill ${pillClass}">${pillText}</span>
             </div>
-            <div style="color:var(--muted); font-size:0.88rem;">
-              สิทธิ์: ${s.role} · แผน: ${s.plan_code}<br/>
-              หมดอายุ: ${expDate}
+            <div class="meta">
+              บทบาท: ${escapeHtml(s.role)} · แพ็กเกจ: ${escapeHtml(s.plan_code)}<br />
+              วันหมดอายุ: ${expText}
             </div>
             ${
-              s.sub.active
-                ? `<button type="button" data-enter="${s.id}">เข้าร้านนี้ (POS)</button>`
-                : `<button type="button" class="locked" disabled>หมดอายุ — รอชำระค่าเช่า</button>`
+              active
+                ? `<button class="btn" type="button" data-enter="${escapeHtml(s.id)}">เข้าร้าน</button>`
+                : `<button class="btn btn-disabled" type="button" disabled>ระงับการใช้งาน — รอต่ออายุ</button>`
             }
           </article>
         `;
@@ -183,7 +397,7 @@
 
     document.getElementById("login-form").onsubmit = async (e) => {
       e.preventDefault();
-      loginMsg.className = "msg";
+      loginMsg.className = "notice";
       try {
         await signIn(
           document.getElementById("email").value.trim(),
@@ -191,7 +405,7 @@
         );
         await boot();
       } catch (err) {
-        showErr("เข้าสู่ระบบไม่สำเร็จ: " + (err?.message || err));
+        showError("เข้าสู่ระบบไม่สำเร็จ: " + (err?.message || err));
       }
     };
 
