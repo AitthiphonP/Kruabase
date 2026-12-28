@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kruabase — จัดการสต็อก</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: #0f172a; color: #fff; }
+    nav a { color: #e2e8f0; margin-left: 14px; text-decoration: none; }
+    main { max-width: 1040px; margin: 24px auto; padding: 0 16px; }
+    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; }
+    @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
+    input, select, button { padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; }
+    button { background: #0f766e; color: #fff; border: 0; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+    .alert { display: none; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert.ok { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Kruabase Stock</strong>
+    <nav>
+      <a href="../index.html">หน้าร้าน</a>
+      <a href="./pos.html">POS คิดเงิน</a>
+      <a href="./stock.html">สต็อก</a>
+    </nav>
+  </header>
+
+  <main>
+    <div id="alert" class="alert"></div>
+
+    <section class="panel">
+      <h2>เพิ่มเมนู / วัตถุดิบ</h2>
+      <form id="add-form" class="form-grid">
+        <input id="name" placeholder="ชื่อเมนู เช่น ผัดไทยกุ้งสด" required />
+        <select id="category">
+          <option value="main">main</option>
+          <option value="drink">drink</option>
+          <option value="snack">snack</option>
+        </select>
+        <input id="price" type="number" step="0.01" min="0" placeholder="ราคา" required />
+        <input id="stock" type="number" step="1" min="0" placeholder="สต็อกเริ่มต้น" value="20" required />
+        <button id="btn-add" type="submit">+ เพิ่ม</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>รายการสต็อกทั้งหมด</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>เมนู</th>
+            <th>หมวด</th>
+            <th>ราคา</th>
+            <th>คงเหลือ</th>
+            <th>สถานะ</th>
+            <th>บันทึก</th>
+          </tr>
+        </thead>
+        <tbody id="stock-rows"><tr><td colspan="6">กำลังโหลด...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module">
+    import { listInventory, addMenuItem, updateStockAndStatus } from "../services/inventory.service.js";
+    import { formatMoney } from "../assets/js/supabase.js";
+
+    const tbody = document.getElementById("stock-rows");
+    const alertEl = document.getElementById("alert");
+    const addForm = document.getElementById("add-form");
+    const btnAdd = document.getElementById("btn-add");
+
+    function showAlert(msg, ok = false) {
+      alertEl.textContent = msg;
+      alertEl.className = ok ? "alert ok" : "alert";
+      alertEl.style.display = "block";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function render() {
+      try {
+        const rows = await listInventory();
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6">ยังไม่มีรายการเมนู</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r) => `
+          <tr data-id="${escapeHtml(r.id)}">
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${escapeHtml(r.category)}</td>
+            <td>${formatMoney(r.price)}</td>
+            <td><input class="qty" type="number" min="0" value="${Number(r.stock_qty)}" style="width:84px;" /></td>
+            <td>
+              <select class="avail">
+                <option value="true" ${r.is_available ? "selected" : ""}>เปิดขาย</option>
+                <option value="false" ${!r.is_available ? "selected" : ""}>ปิดขาย</option>
+              </select>
+            </td>
+            <td><button type="button" class="save">บันทึก</button></td>
+          </tr>
+        `).join("");
+
+        tbody.querySelectorAll("tr").forEach((tr) => {
+          const saveBtn = tr.querySelector(".save");
+          saveBtn.onclick = async () => {
+            saveBtn.disabled = true;
+            try {
+              const id = tr.dataset.id;
+              const stock_qty = tr.querySelector(".qty").value;
+              const is_available = tr.querySelector(".avail").value === "true";
+              await updateStockAndStatus(id, { stock_qty, is_available });
+              showAlert("บันทึกสต็อกเรียบร้อยแล้ว", true);
+              await render();
+            } catch (err) {
+              showAlert("บันทึกไม่สำเร็จ: " + (err?.message || err));
+              saveBtn.disabled = false;
+            }
+          };
+        });
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="6">โหลดข้อมูลไม่สำเร็จ</td></tr>';
+        showAlert("โหลดสต็อกไม่สำเร็จ: " + (err?.message || err));
+      }
+    }
+
+    addForm.onsubmit = async (e) => {
+      e.preventDefault();
+      btnAdd.disabled = true;
+      try {
+        await addMenuItem({
+          name: document.getElementById("name").value,
+          category: document.getElementById("category").value,
+          price: document.getElementById("price").value,
+          stock_qty: document.getElementById("stock").value
+        });
+        addForm.reset();
+        document.getElementById("stock").value = "20";
+        showAlert("เพิ่มเมนูเรียบร้อยแล้ว", true);
+        await render();
+      } catch (err) {
+        showAlert("เพิ่มเมนูไม่สำเร็จ: " + (err?.message || err));
+      } finally {
+        btnAdd.disabled = false;
+      }
+    };
+
+    render();
+  </script>
+</body>
+</html>
