@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kruabase — หน้าร้าน & เมนู</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #0f172a; color: #fff; }
+    nav a { color: #e2e8f0; margin-left: 14px; text-decoration: none; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+    .price { font-weight: 700; color: #0f766e; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Kruabase</strong>
+    <nav>
+      <a href="./index.html">หน้าร้าน</a>
+      <a href="./pages/pos.html">POS คิดเงิน</a>
+      <a href="./pages/stock.html">สต็อก</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>เมนูพร้อมขาย</h1>
+    <div id="menu-grid" class="grid">กำลังโหลด...</div>
+  </main>
+
+  <script type="module">
+    import { getAvailableMenu } from "./services/menu.service.js";
+    import { formatMoney } from "./assets/js/supabase.js";
+
+    const grid = document.getElementById("menu-grid");
+    try {
+      const items = await getAvailableMenu();
+      grid.innerHTML = items.length
+        ? items.map((m) => `
+            <article class="card">
+              <div><small>${m.category}</small></div>
+              <h3>${m.name}</h3>
+              <div class="price">${formatMoney(m.price)}</div>
+              <small>คงเหลือ: ${m.stock_qty}</small>
+            </article>
+          `).join("")
+        : "<p>ยังไม่มีเมนูที่เปิดขาย</p>";
+    } catch (err) {
+      grid.textContent = "โหลดข้อมูลไม่สำเร็จ: " + err.message;
+    }
+  </script>
+</body>
+</html>

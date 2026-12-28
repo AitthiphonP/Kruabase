@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kruabase POS</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: #0f172a; color: #fff; }
+    nav a { color: #e2e8f0; margin-left: 14px; text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; }
+    button { cursor: pointer; border: 0; border-radius: 8px; padding: 8px 12px; background: #0f766e; color: #fff; }
+    button.secondary { background: #334155; }
+    .row { display: flex; justify-content: space-between; margin: 8px 0; }
+    input, select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Kruabase POS</strong>
+    <nav>
+      <a href="../index.html">หน้าร้าน</a>
+      <a href="./pos.html">POS คิดเงิน</a>
+      <a href="./stock.html">สต็อก</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>เลือกเมนู</h2>
+      <div id="pos-menu" class="menu-grid">กำลังโหลด...</div>
+    </section>
+
+    <aside class="panel">
+      <h2>บิลปัจจุบัน</h2>
+      <div class="row">
+        <label>โต๊ะ/ประเภท</label>
+        <input id="table-no" value="T-01" style="width: 120px;" />
+      </div>
+      <div id="cart"></div>
+      <hr />
+      <div class="row"><strong>รวม</strong><strong id="cart-total">฿0</strong></div>
+      <button id="btn-create-order" style="width: 100%; margin-top: 8px;">เปิดบิล / ส่งครัว</button>
+
+      <h3 style="margin-top: 24px;">บิลที่เปิดอยู่</h3>
+      <div id="open-orders">กำลังโหลด...</div>
+    </aside>
+  </div>
+
+  <script type="module">
+    import { getAvailableMenu } from "../services/menu.service.js";
+    import { createOrderWithItems, listOpenOrders, checkoutOrder } from "../services/orders.service.js";
+    import { formatMoney } from "../assets/js/supabase.js";
+
+    let menu = [];
+    let cart = [];
+
+    const menuEl = document.getElementById("pos-menu");
+    const cartEl = document.getElementById("cart");
+    const totalEl = document.getElementById("cart-total");
+    const openOrdersEl = document.getElementById("open-orders");
+
+    function renderCart() {
+      if (!cart.length) {
+        cartEl.innerHTML = "<p><small>ยังไม่มีรายการ</small></p>";
+        totalEl.textContent = formatMoney(0);
+        return;
+      }
+      cartEl.innerHTML = cart.map((i, idx) => `
+        <div class="row">
+          <span>${i.name} x${i.qty}</span>
+          <span>
+            ${formatMoney(i.price * i.qty)}
+            <button class="secondary" data-remove="${idx}">ลบ</button>
+          </span>
+        </div>
+      `).join("");
+      const sum = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      totalEl.textContent = formatMoney(sum);
+
+      cartEl.querySelectorAll("[data-remove]").forEach((btn) => {
+        btn.onclick = () => {
+          cart.splice(Number(btn.dataset.remove), 1);
+          renderCart();
+        };
+      });
+    }
+
+    async function renderOpenOrders() {
+      const orders = await listOpenOrders();
+      openOrdersEl.innerHTML = orders.length
+        ? orders.map((o) => `
+            <div class="panel" style="margin-bottom: 8px;">
+              <div><strong>${o.bill_no}</strong> (${o.table_no})</div>
+              <div>ยอด: ${formatMoney(o.total)}</div>
+              <div style="margin-top: 6px; display: flex; gap: 6px;">
+                <button data-pay="${o.id}" data-method="CASH">เงินสด</button>
+                <button class="secondary" data-pay="${o.id}" data-method="TRANSFER">โอน</button>
+              </div>
+            </div>
+          `).join("")
+        : "<p><small>ไม่มีบิลค้าง</small></p>";
+
+      openOrdersEl.querySelectorAll("[data-pay]").forEach((btn) => {
+        btn.onclick = async () => {
+          await checkoutOrder(btn.dataset.pay, btn.dataset.method);
+          await Promise.all([renderOpenOrders(), renderMenu()]);
+        };
+      });
+    }
+
+    async function renderMenu() {
+      menu = await getAvailableMenu();
+      menuEl.innerHTML = menu.map((m) => `
+        <div class="panel">
+          <strong>${m.name}</strong>
+          <div>${formatMoney(m.price)}</div>
+          <small>คงเหลือ: ${m.stock_qty}</small>
+          <div style="margin-top: 8px;">
+            <button data-add="${m.id}">+ เพิ่ม</button>
+          </div>
+        </div>
+      `).join("");
+
+      menuEl.querySelectorAll("[data-add]").forEach((btn) => {
+        btn.onclick = () => {
+          const item = menu.find((x) => x.id === btn.dataset.add);
+          const existing = cart.find((x) => x.id === item.id);
+          if (existing) existing.qty += 1;
+          else cart.push({ id: item.id, name: item.name, price: Number(item.price), qty: 1 });
+          renderCart();
+        };
+      });
+    }
+
+    document.getElementById("btn-create-order").onclick = async () => {
+      const tableNo = document.getElementById("table-no").value.trim() || "TAKEAWAY";
+      await createOrderWithItems(tableNo, cart);
+      cart = [];
+      renderCart();
+      await renderOpenOrders();
+    };
+
+    renderCart();
+    await Promise.all([renderMenu(), renderOpenOrders()]);
+  </script>
+</body>
+</html>
